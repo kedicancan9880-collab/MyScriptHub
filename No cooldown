@@ -1,0 +1,275 @@
+
+local players = game:GetService("Players")
+local starterPack = game:GetService("StarterPack")
+local localPlayer = players.LocalPlayer
+
+local hhState = getgenv().ncDribleState
+if not hhState then
+    hhState = {
+        enabled = true,
+        wrapped = setmetatable({}, {__mode = "k"}),
+        winds = {},
+        open = {},
+        balls = setmetatable({}, {__mode = "k"}),
+        dwa = setmetatable({}, {__mode = "k"}),
+    }
+    getgenv().ncDribleState = hhState
+end
+
+hhState.enabled = true
+
+local hhIsSaml = false
+pcall(function()
+    hhIsSaml = starterPack:FindFirstChild("Mechanics") ~= nil
+end)
+
+local function hhWrapModule(hhMod)
+    if not hhMod or hhState.wrapped[hhMod] then
+        return
+    end
+
+    local hhOk, hhTbl = pcall(require, hhMod)
+    if not hhOk or type(hhTbl) ~= "table" then
+        return
+    end
+
+    local hhGetName =
+        (hhTbl.GetUsing and "GetUsing")
+        or (hhTbl.IsUsing and "IsUsing")
+        or (hhTbl.ReturnUsing and "ReturnUsing")
+        or (hhTbl.getUsing and "getUsing")
+
+    local hhOrig = hhGetName and hhTbl[hhGetName]
+    if type(hhOrig) ~= "function" then
+        return
+    end
+
+    hhState.wrapped[hhMod] = true
+    local hhOrigGet = hhOrig
+    local hhSaml = hhGetName == "getUsing"
+        and type(hhTbl.setUsing) == "function"
+
+    if hhSaml then
+        hhState.open[hhMod] = false
+        local hhSetOrig = hhTbl.setUsing
+
+        hhTbl.setUsing = function(...)
+            local hhArgs = {...}
+            hhState.open[hhMod] = hhArgs[#hhArgs] == true
+            return hhSetOrig(...)
+        end
+    end
+
+    local hhGetWindName =
+        (hhTbl.GetWindStatus and "GetWindStatus")
+        or (hhTbl.getWindUp and "getWindUp")
+
+    local hhSetWindName =
+        (hhTbl.SetWindStatus and "SetWindStatus")
+        or (hhTbl.setWindUp and "setWindUp")
+
+    if hhGetWindName and hhSetWindName then
+        local hhOk2, hhWindOrig = pcall(function()
+            return hhTbl[hhGetWindName]
+        end)
+
+        local hhOk3, hhSetWindOrig = pcall(function()
+            return hhTbl[hhSetWindName]
+        end)
+
+        if hhOk2 and type(hhWindOrig) == "function"
+            and hhOk3 and type(hhSetWindOrig) == "function" then
+
+            hhState.winds[hhMod] = false
+
+            pcall(function()
+                hhState.winds[hhMod] = hhWindOrig() == true
+            end)
+
+            hhTbl[hhSetWindName] = function(...)
+                local hhArgs = {...}
+                hhState.winds[hhMod] = hhArgs[#hhArgs] == true
+                return hhSetWindOrig(...)
+            end
+        end
+    end
+
+    hhTbl[hhGetName] = function(...)
+        if not hhState.enabled then
+            return hhOrigGet(...)
+        end
+
+        if hhSaml then
+            if hhState.open[hhMod] then
+                return hhOrigGet(...)
+            end
+            return false
+        end
+
+        local hhTool = localPlayer.Character
+            and localPlayer.Character:FindFirstChildOfClass("Tool")
+
+        if hhTool and hhTool.Name:lower():match("^dribble") then
+            if hhState.winds[hhMod] then
+                return hhOrigGet(...)
+            end
+            return false
+        end
+
+        return hhOrigGet(...)
+    end
+
+    if hhTbl.FakeRecovering then
+        local hhFakeOrig = hhTbl.FakeRecovering
+
+        hhTbl.FakeRecovering = function(...)
+            if not hhState.enabled then
+                return hhFakeOrig(...)
+            end
+
+            local hhTool = localPlayer.Character
+                and localPlayer.Character:FindFirstChildOfClass("Tool")
+
+            if hhTool and hhTool.Name:lower():match("^dribble") then
+                return false
+            end
+
+            return hhFakeOrig(...)
+        end
+    end
+
+    if hhMod.Name == "ToolManagment" and not hhState.dwa[hhMod] then
+        hhState.dwa[hhMod] = true
+
+        if type(hhTbl.ApplyBallVelocity) == "function" then
+            local hhOldVel = hhTbl.ApplyBallVelocity
+
+            hhTbl.ApplyBallVelocity = function(
+                hhBall2, hhKind, hhVel, hhForce,
+                hhA5, hhA6, hhA7, ...
+            )
+                if not hhState.enabled then
+                    return hhOldVel(
+                        hhBall2, hhKind, hhVel, hhForce,
+                        hhA5, hhA6, hhA7, ...
+                    )
+                end
+
+                return hhOldVel(
+                    hhBall2, hhKind, hhVel, hhForce,
+                    hhA5, hhA6, "NoShield", ...
+                )
+            end
+        end
+    end
+end
+
+local function hhInstall()
+    local hhBp = localPlayer
+        and localPlayer:FindFirstChildOfClass("Backpack")
+
+    if not hhBp then
+        return
+    end
+
+    local hhMods = {}
+
+    local hhClient = hhBp:FindFirstChild("Client")
+    local hhClientModules = hhClient
+        and hhClient:FindFirstChild("Modules")
+
+    local hhToolModule = hhClientModules
+        and hhClientModules:FindFirstChild("ToolModule")
+
+    if hhToolModule then
+        table.insert(hhMods, hhToolModule)
+    end
+
+    for _, hhNm in ipairs({
+        "ToolManagment",
+        "NewTM",
+        "module",
+        "Mechanics"
+    }) do
+        local hhMd = hhBp:FindFirstChild(hhNm)
+        if hhMd then
+            table.insert(hhMods, hhMd)
+        end
+    end
+
+    local hhTools = hhBp:FindFirstChild("Tools")
+    local hhToolsMech = hhTools
+        and hhTools:FindFirstChild("Mechanics")
+
+    if hhToolsMech then
+        table.insert(hhMods, hhToolsMech)
+    end
+
+    local hhModulesFolder = hhBp:FindFirstChild("Modules")
+    local hhModulesTool = hhModulesFolder
+        and hhModulesFolder:FindFirstChild("ToolModule")
+
+    if hhModulesTool then
+        table.insert(hhMods, hhModulesTool)
+    end
+
+    for _, hhMod in ipairs(hhMods) do
+        hhWrapModule(hhMod)
+    end
+end
+
+if hhIsSaml and not hhState.ballConn then
+    local function hhWatchBall(hhPart)
+        if hhState.balls[hhPart] then
+            return
+        end
+
+        hhState.balls[hhPart] = true
+
+        hhPart:GetAttributeChangedSignal("Cooldown"):Connect(function()
+            if hhState.enabled
+                and hhPart:GetAttribute("Cooldown") == true then
+                hhPart:SetAttribute("Cooldown", false)
+            end
+        end)
+    end
+
+    task.spawn(function()
+        for _, hhD in ipairs(workspace:GetDescendants()) do
+            if hhD:IsA("BasePart")
+                and hhD.CollisionGroup == "Ball" then
+                hhWatchBall(hhD)
+            end
+        end
+    end)
+
+    hhState.ballConn = workspace.DescendantAdded:Connect(function(hhD)
+        if hhD:IsA("BasePart")
+            and hhD.CollisionGroup == "Ball" then
+            hhWatchBall(hhD)
+        end
+    end)
+end
+
+if not hhState.charConn then
+    hhState.charConn = localPlayer.CharacterAdded:Connect(function()
+        for hhMk in pairs(hhState.winds) do
+            hhState.winds[hhMk] = false
+        end
+
+        for hhMk in pairs(hhState.open) do
+            hhState.open[hhMk] = false
+        end
+
+        task.delay(3, hhInstall)
+    end)
+end
+
+pcall(hhInstall)
+
+task.spawn(function()
+    for _ = 1, 60 do
+        task.wait(2)
+        pcall(hhInstall)
+    end
+end)
