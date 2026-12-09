@@ -1,13 +1,25 @@
 
--- MY SCRIPT HUB | ANIMATED GUI
--- Append to the No Cooldown script
+-- MY SCRIPT HUB | STANDALONE GUI
 
-local TweenService = game:GetService("TweenService")
+local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
-local CoreGui = game:GetService("CoreGui")
+local TweenService = game:GetService("TweenService")
 
-local old = CoreGui:FindFirstChild("MyScriptHub")
-if old then old:Destroy() end
+local player = Players.LocalPlayer
+local env = getgenv()
+
+local state = env.ncDribleState
+
+if not state then
+    warn("[MyScriptHub] No Cooldown script must be loaded first!")
+    return
+end
+
+local old
+pcall(function()
+    old = game:GetService("CoreGui"):FindFirstChild("MyScriptHub")
+    if old then old:Destroy() end
+end)
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "MyScriptHub"
@@ -15,288 +27,256 @@ gui.ResetOnSpawn = false
 gui.DisplayOrder = 999
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
-local main = Instance.new("Frame")
-main.Size = UDim2.fromOffset(0, 0)
-main.Position = UDim2.new(0.5, 0, 0.5, 0)
-main.AnchorPoint = Vector2.new(0.5, 0.5)
-main.BackgroundColor3 = Color3.fromRGB(20, 17, 23)
-main.BorderSizePixel = 0
-main.ClipsDescendants = true
-main.Parent = gui
-
-local function corner(obj, radius)
-    local c = Instance.new("UICorner")
-    c.CornerRadius = UDim.new(0, radius)
-    c.Parent = obj
+local function new(class, props, parent)
+    local obj = Instance.new(class)
+    for k,v in pairs(props) do
+        obj[k] = v
+    end
+    obj.Parent = parent
+    return obj
 end
 
-local function tween(obj, props, duration)
-    local t = TweenService:Create(
+local function round(obj, radius)
+    new("UICorner", {
+        CornerRadius = UDim.new(0, radius)
+    }, obj)
+end
+
+local function animate(obj, props)
+    TweenService:Create(
         obj,
-        TweenInfo.new(duration or 0.25, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
+        TweenInfo.new(0.25, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
         props
-    )
-    t:Play()
-    return t
+    ):Play()
 end
 
-corner(main, 12)
+local main = new("Frame", {
+    Size = UDim2.fromOffset(620,390),
+    Position = UDim2.new(0.5,-310,0.5,-195),
+    BackgroundColor3 = Color3.fromRGB(23,20,27),
+    BorderSizePixel = 0
+},gui)
+round(main,12)
 
-local stroke = Instance.new("UIStroke")
-stroke.Color = Color3.fromRGB(105, 48, 67)
-stroke.Transparency = 0.35
-stroke.Thickness = 1
-stroke.Parent = main
+new("UIStroke", {
+    Color = Color3.fromRGB(135,48,75),
+    Transparency = 0.35,
+    Thickness = 1
+},main)
 
 -- SIDEBAR
 
-local sidebar = Instance.new("Frame")
-sidebar.Size = UDim2.new(0, 155, 1, 0)
-sidebar.BackgroundColor3 = Color3.fromRGB(27, 22, 29)
-sidebar.BorderSizePixel = 0
-sidebar.Parent = main
+local sidebar = new("Frame", {
+    Size = UDim2.new(0,155,1,0),
+    BackgroundColor3 = Color3.fromRGB(30,24,33),
+    BorderSizePixel = 0
+},main)
 
-local logo = Instance.new("TextLabel")
-logo.Size = UDim2.new(1, -20, 0, 55)
-logo.Position = UDim2.fromOffset(12, 5)
-logo.BackgroundTransparency = 1
-logo.Text = "MY SCRIPT HUB"
-logo.TextColor3 = Color3.fromRGB(255, 105, 135)
-logo.Font = Enum.Font.GothamBold
-logo.TextSize = 15
-logo.TextXAlignment = Enum.TextXAlignment.Left
-logo.Parent = sidebar
+new("TextLabel", {
+    Size = UDim2.new(1,-15,0,45),
+    Position = UDim2.fromOffset(12,10),
+    BackgroundTransparency = 1,
+    Text = "MY SCRIPT HUB",
+    TextColor3 = Color3.fromRGB(255,105,140),
+    Font = Enum.Font.GothamBold,
+    TextSize = 15,
+    TextXAlignment = Enum.TextXAlignment.Left
+},sidebar)
 
-local version = Instance.new("TextLabel")
-version.Position = UDim2.fromOffset(13, 43)
-version.Size = UDim2.new(1, -20, 0, 18)
-version.BackgroundTransparency = 1
-version.Text = "VERSION 1.0"
-version.TextColor3 = Color3.fromRGB(125, 115, 130)
-version.Font = Enum.Font.Gotham
-version.TextSize = 9
-version.TextXAlignment = Enum.TextXAlignment.Left
-version.Parent = sidebar
+new("TextLabel", {
+    Position = UDim2.fromOffset(13,48),
+    Size = UDim2.new(1,-20,0,20),
+    BackgroundTransparency = 1,
+    Text = "VERSION 1.0",
+    TextColor3 = Color3.fromRGB(130,120,135),
+    Font = Enum.Font.Gotham,
+    TextSize = 9,
+    TextXAlignment = Enum.TextXAlignment.Left
+},sidebar)
 
-local nav = Instance.new("Frame")
-nav.Position = UDim2.fromOffset(8, 78)
-nav.Size = UDim2.new(1, -16, 0, 150)
-nav.BackgroundTransparency = 1
-nav.Parent = sidebar
+local nav = new("Frame", {
+    Position = UDim2.fromOffset(8,85),
+    Size = UDim2.new(1,-16,0,150),
+    BackgroundTransparency = 1
+},sidebar)
 
-local navLayout = Instance.new("UIListLayout")
-navLayout.Padding = UDim.new(0, 7)
-navLayout.Parent = nav
+new("UIListLayout", {
+    Padding = UDim.new(0,7)
+},nav)
 
 -- CONTENT
 
-local content = Instance.new("Frame")
-content.Position = UDim2.fromOffset(155, 0)
-content.Size = UDim2.new(1, -155, 1, 0)
-content.BackgroundTransparency = 1
-content.Parent = main
+local content = new("Frame", {
+    Position = UDim2.fromOffset(155,0),
+    Size = UDim2.new(1,-155,1,0),
+    BackgroundTransparency = 1
+},main)
 
-local title = Instance.new("TextLabel")
-title.Position = UDim2.fromOffset(22, 18)
-title.Size = UDim2.new(1, -65, 0, 30)
-title.BackgroundTransparency = 1
-title.Text = "Main"
-title.TextColor3 = Color3.fromRGB(245, 240, 245)
-title.Font = Enum.Font.GothamBold
-title.TextSize = 18
-title.TextXAlignment = Enum.TextXAlignment.Left
-title.Parent = content
+local title = new("TextLabel", {
+    Position = UDim2.fromOffset(22,17),
+    Size = UDim2.new(1,-65,0,30),
+    BackgroundTransparency = 1,
+    Text = "Main",
+    TextColor3 = Color3.fromRGB(245,240,245),
+    Font = Enum.Font.GothamBold,
+    TextSize = 18,
+    TextXAlignment = Enum.TextXAlignment.Left
+},content)
 
-local subtitle = Instance.new("TextLabel")
-subtitle.Position = UDim2.fromOffset(23, 48)
-subtitle.Size = UDim2.new(1, -40, 0, 20)
-subtitle.BackgroundTransparency = 1
-subtitle.Text = "Manage your game features"
-subtitle.TextColor3 = Color3.fromRGB(135, 125, 140)
-subtitle.Font = Enum.Font.Gotham
-subtitle.TextSize = 11
-subtitle.TextXAlignment = Enum.TextXAlignment.Left
-subtitle.Parent = content
+local close = new("TextButton", {
+    Position = UDim2.new(1,-43,0,15),
+    Size = UDim2.fromOffset(29,29),
+    BackgroundColor3 = Color3.fromRGB(55,30,42),
+    Text = "×",
+    TextColor3 = Color3.fromRGB(255,120,150),
+    Font = Enum.Font.GothamBold,
+    TextSize = 21
+},content)
+round(close,7)
 
-local close = Instance.new("TextButton")
-close.Size = UDim2.fromOffset(30, 30)
-close.Position = UDim2.new(1, -42, 0, 15)
-close.BackgroundColor3 = Color3.fromRGB(45, 32, 40)
-close.Text = "×"
-close.TextColor3 = Color3.fromRGB(255, 120, 145)
-close.TextSize = 22
-close.Font = Enum.Font.GothamBold
-close.Parent = content
-corner(close, 8)
+new("Frame", {
+    Position = UDim2.fromOffset(22,65),
+    Size = UDim2.new(1,-44,0,1),
+    BackgroundColor3 = Color3.fromRGB(60,45,60),
+    BorderSizePixel = 0
+},content)
 
-local divider = Instance.new("Frame")
-divider.Position = UDim2.fromOffset(22, 78)
-divider.Size = UDim2.new(1, -44, 0, 1)
-divider.BackgroundColor3 = Color3.fromRGB(55, 43, 54)
-divider.BorderSizePixel = 0
-divider.Parent = content
+-- FEATURE CARD
 
--- NO COOLDOWN CARD
+local card = new("Frame", {
+    Position = UDim2.fromOffset(18,85),
+    Size = UDim2.new(1,-36,0,75),
+    BackgroundColor3 = Color3.fromRGB(39,32,43),
+    BorderSizePixel = 0
+},content)
+round(card,9)
 
-local card = Instance.new("Frame")
-card.Position = UDim2.fromOffset(18, 98)
-card.Size = UDim2.new(1, -36, 0, 78)
-card.BackgroundColor3 = Color3.fromRGB(34, 28, 37)
-card.BorderSizePixel = 0
-card.Parent = content
-corner(card, 9)
+new("TextLabel", {
+    Position = UDim2.fromOffset(14,10),
+    Size = UDim2.new(1,-90,0,25),
+    BackgroundTransparency = 1,
+    Text = "No Cooldown",
+    TextColor3 = Color3.fromRGB(245,240,245),
+    Font = Enum.Font.GothamBold,
+    TextSize = 13,
+    TextXAlignment = Enum.TextXAlignment.Left
+},card)
 
-local cardTitle = Instance.new("TextLabel")
-cardTitle.Position = UDim2.fromOffset(15, 10)
-cardTitle.Size = UDim2.new(1, -100, 0, 25)
-cardTitle.BackgroundTransparency = 1
-cardTitle.Text = "No Cooldown"
-cardTitle.TextColor3 = Color3.fromRGB(245, 240, 245)
-cardTitle.Font = Enum.Font.GothamBold
-cardTitle.TextSize = 13
-cardTitle.TextXAlignment = Enum.TextXAlignment.Left
-cardTitle.Parent = card
+new("TextLabel", {
+    Position = UDim2.fromOffset(14,36),
+    Size = UDim2.new(1,-90,0,20),
+    BackgroundTransparency = 1,
+    Text = "Cooldown feature control",
+    TextColor3 = Color3.fromRGB(145,135,150),
+    Font = Enum.Font.Gotham,
+    TextSize = 10,
+    TextXAlignment = Enum.TextXAlignment.Left
+},card)
 
-local cardDesc = Instance.new("TextLabel")
-cardDesc.Position = UDim2.fromOffset(15, 36)
-cardDesc.Size = UDim2.new(1, -100, 0, 22)
-cardDesc.BackgroundTransparency = 1
-cardDesc.Text = "Toggle cooldown feature"
-cardDesc.TextColor3 = Color3.fromRGB(145, 135, 150)
-cardDesc.Font = Enum.Font.Gotham
-cardDesc.TextSize = 10
-cardDesc.TextXAlignment = Enum.TextXAlignment.Left
-cardDesc.Parent = card
+-- TOGGLE
 
--- ANIMATED TOGGLE
+local toggle = new("TextButton", {
+    Position = UDim2.new(1,-60,0.5,-12),
+    Size = UDim2.fromOffset(45,24),
+    BackgroundColor3 = Color3.fromRGB(65,60,70),
+    Text = "",
+    AutoButtonColor = false
+},card)
+round(toggle,20)
 
-local toggle = Instance.new("TextButton")
-toggle.Size = UDim2.fromOffset(45, 24)
-toggle.Position = UDim2.new(1, -60, 0.5, -12)
-toggle.BackgroundColor3 = Color3.fromRGB(210, 55, 100)
-toggle.Text = ""
-toggle.AutoButtonColor = false
-toggle.Parent = card
-corner(toggle, 20)
+local knob = new("Frame", {
+    Position = UDim2.fromOffset(3,3),
+    Size = UDim2.fromOffset(18,18),
+    BackgroundColor3 = Color3.fromRGB(255,255,255),
+    BorderSizePixel = 0
+},toggle)
+round(knob,20)
 
-local knob = Instance.new("Frame")
-knob.Size = UDim2.fromOffset(18, 18)
-knob.Position = UDim2.fromOffset(24, 3)
-knob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-knob.BorderSizePixel = 0
-knob.Parent = toggle
-corner(knob, 20)
+local function setEnabled(value)
+    state.enabled = value
 
-local enabled = hhState.enabled == true
-
-local function setToggle(value)
-    enabled = value
-    hhState.enabled = value
-
-    tween(toggle, {
+    animate(toggle,{
         BackgroundColor3 = value
-            and Color3.fromRGB(225, 55, 105)
-            or Color3.fromRGB(65, 60, 70)
+            and Color3.fromRGB(225,55,105)
+            or Color3.fromRGB(65,60,70)
     })
 
-    tween(knob, {
+    animate(knob,{
         Position = value
-            and UDim2.fromOffset(24, 3)
-            or UDim2.fromOffset(3, 3)
+            and UDim2.fromOffset(24,3)
+            or UDim2.fromOffset(3,3)
     })
 end
 
 toggle.MouseButton1Click:Connect(function()
-    setToggle(not enabled)
+    setEnabled(not state.enabled)
 end)
 
 -- NAVIGATION
 
-local function createNav(name, symbol)
-    local btn = Instance.new("TextButton")
-    btn.Size = UDim2.new(1, 0, 0, 34)
-    btn.BackgroundColor3 = Color3.fromRGB(39, 31, 42)
-    btn.BackgroundTransparency = 1
-    btn.Text = "  " .. symbol .. "   " .. name
-    btn.TextColor3 = Color3.fromRGB(175, 165, 180)
-    btn.TextSize = 11
-    btn.Font = Enum.Font.GothamMedium
-    btn.TextXAlignment = Enum.TextXAlignment.Left
-    btn.Parent = nav
-    corner(btn, 7)
+local function addTab(name, icon)
+    local button = new("TextButton", {
+        Size = UDim2.new(1,0,0,34),
+        BackgroundColor3 = Color3.fromRGB(75,35,52),
+        BackgroundTransparency = 1,
+        Text = "  "..icon.."   "..name,
+        TextColor3 = Color3.fromRGB(175,165,180),
+        Font = Enum.Font.GothamMedium,
+        TextSize = 11,
+        TextXAlignment = Enum.TextXAlignment.Left
+    },nav)
+    round(button,7)
 
-    btn.MouseButton1Click:Connect(function()
-        for _, child in ipairs(nav:GetChildren()) do
-            if child:IsA("TextButton") then
-                tween(child, {
-                    BackgroundTransparency = 1,
-                    TextColor3 = Color3.fromRGB(175, 165, 180)
-                })
+    button.MouseButton1Click:Connect(function()
+        title.Text = name
+        card.Visible = name == "Main"
+
+        for _,b in ipairs(nav:GetChildren()) do
+            if b:IsA("TextButton") then
+                animate(b,{BackgroundTransparency = 1})
             end
         end
 
-        tween(btn, {
+        animate(button,{
             BackgroundTransparency = 0,
-            BackgroundColor3 = Color3.fromRGB(75, 35, 52),
-            TextColor3 = Color3.fromRGB(255, 115, 150)
+            TextColor3 = Color3.fromRGB(255,115,150)
         })
-
-        title.Text = name
-
-        if name == "Main" then
-            card.Visible = true
-            subtitle.Text = "Manage your game features"
-        else
-            card.Visible = false
-            subtitle.Text = "More options coming soon"
-        end
     end)
-
-    return btn
 end
 
-local mainTab = createNav("Main", "◆")
-local settingsTab = createNav("Settings", "⚙")
-local infoTab = createNav("Info", "●")
-
-mainTab.BackgroundTransparency = 0
-mainTab.BackgroundColor3 = Color3.fromRGB(75, 35, 52)
-mainTab.TextColor3 = Color3.fromRGB(255, 115, 150)
+addTab("Main","◆")
+addTab("Settings","⚙")
+addTab("Info","●")
 
 -- DRAG
 
 local dragging = false
 local dragStart
-local startPos
+local startPosition
 
-local function updateDrag(input)
-    local delta = input.Position - dragStart
-    main.Position = UDim2.new(
-        startPos.X.Scale,
-        startPos.X.Offset + delta.X,
-        startPos.Y.Scale,
-        startPos.Y.Offset + delta.Y
-    )
-end
+local dragBar = new("Frame", {
+    Position = UDim2.fromOffset(155,0),
+    Size = UDim2.new(1,-205,0,65),
+    BackgroundTransparency = 1
+},main)
 
-local header = Instance.new("Frame")
-header.Position = UDim2.fromOffset(155, 0)
-header.Size = UDim2.new(1, -155, 0, 85)
-header.BackgroundTransparency = 1
-header.Parent = main
-header.ZIndex = 2
-
-header.InputBegan:Connect(function(input)
+dragBar.InputBegan:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseButton1 then
         dragging = true
         dragStart = input.Position
-        startPos = main.Position
+        startPosition = main.Position
     end
 end)
 
 UIS.InputChanged:Connect(function(input)
     if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
-        updateDrag(input)
+        local delta = input.Position - dragStart
+        main.Position = UDim2.new(
+            startPosition.X.Scale,
+            startPosition.X.Offset + delta.X,
+            startPosition.Y.Scale,
+            startPosition.Y.Offset + delta.Y
+        )
     end
 end)
 
@@ -306,52 +286,31 @@ UIS.InputEnded:Connect(function(input)
     end
 end)
 
--- OPEN / CLOSE
+-- VISIBILITY
 
 local visible = true
 
-local function showHub()
+local function toggleUI()
     visible = not visible
-
-    if visible then
-        main.Visible = true
-        main.Size = UDim2.fromOffset(0, 0)
-
-        tween(main, {
-            Size = UDim2.fromOffset(620, 390)
-        }, 0.35)
-    else
-        local t = tween(main, {
-            Size = UDim2.fromOffset(0, 0)
-        }, 0.25)
-
-        t.Completed:Once(function()
-            if not visible then
-                main.Visible = false
-            end
-        end)
-    end
+    main.Visible = visible
 end
 
-close.MouseButton1Click:Connect(showHub)
+close.MouseButton1Click:Connect(toggleUI)
 
-UIS.InputBegan:Connect(function(input, processed)
+UIS.InputBegan:Connect(function(input,processed)
     if not processed and input.KeyCode == Enum.KeyCode.RightControl then
-        showHub()
+        toggleUI()
     end
 end)
 
-local success = pcall(function()
-    gui.Parent = CoreGui
+local ok = pcall(function()
+    gui.Parent = game:GetService("CoreGui")
 end)
 
-if not success then
-    gui.Parent = players.LocalPlayer:WaitForChild("PlayerGui")
+if not ok then
+    gui.Parent = player:WaitForChild("PlayerGui")
 end
 
-setToggle(enabled)
+setEnabled(state.enabled == true)
 
-main.Size = UDim2.fromOffset(0, 0)
-tween(main, {
-    Size = UDim2.fromOffset(620, 390)
-}, 0.45)
+print("[MyScriptHub] GUI loaded successfully!")
